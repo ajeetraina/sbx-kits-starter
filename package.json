@@ -2,7 +2,7 @@
   "name": "sbx-kits-starter",
   "version": "0.1.0",
   "private": true,
-  "description": "A super-simple portal for building Docker Sandbox (sbx) kits (schema v2) from your product's repository, with AI-assisted generation.",
+  "description": "Starter template for authoring a v3 Docker Sandbox (sbx) kit, bundled with a Next.js Kit Builder portal that AI-generates a (v2) kit from your product's repository.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

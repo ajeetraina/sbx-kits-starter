@@ -46,7 +46,9 @@ files/
 scripts/
   push-kit.sh                 # publish via `docker buildx build --push`
 .github/workflows/
-  publish.yml                 # publish automatically on a v* tag
+  publish.yml                 # publish the kit automatically on a v* tag
+  ci.yml                      # type-check and build the portal on push/PR
+  deploy.yml                  # dormant Vercel deploy for the portal
 README.md                     # this file
 PUBLISHING.md                 # the two ways to publish a kit
 ```
@@ -75,7 +77,9 @@ three `my-kit.*` files together.
    [sbx CLI](https://github.com/docker/sbx-releases), and `kit-tck`):
 
    ```sh
-   # validate the descriptor in ~1s (no content build)
+   # build and validate the kit without exporting it. This also builds the
+   # content, so it fails until you replace the <your-package> / <your-cli>
+   # placeholders in my-kit.dockerfile with a real package.
    docker buildx build . -f my-kit.yaml --output type=cacheonly
 
    # build, exporting an OCI layout kit-tck can judge without a registry
@@ -108,3 +112,17 @@ three `my-kit.*` files together.
 
 See [PUBLISHING.md](./PUBLISHING.md) for the full picture, including multi-arch
 and signing.
+
+## Bundled Kit Builder portal (generates v2)
+
+This repo also ships a small Next.js "Kit Builder" portal (`app/`, `components/`,
+`lib/`) that imports a product repo and AI-generates a kit for it. It is kept
+here as a convenience and still emits the **v2** `spec.yaml` grammar, one schema
+version behind the v3 starter above. Treat its output as a draft to migrate to
+v3, not as a v3 kit. Run it with:
+
+```sh
+npm install
+cp .env.example .env.local   # set OPENAI_API_KEY
+npm run dev                  # http://localhost:3000
+```

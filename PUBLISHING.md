@@ -96,7 +96,7 @@ happens when your PR merges.
 Before opening the PR, validate and conformance-test locally:
 
 ```sh
-docker buildx build . -f my-kit.yaml --output type=cacheonly        # descriptor
+docker buildx build . -f my-kit.yaml --output type=cacheonly        # build + validate, no export
 docker buildx build . -f my-kit.yaml -t my-kit:1.0.0 \
   --output type=oci,dest=/tmp/my-kit-layout,tar=false
 kit-tck validate --layout /tmp/my-kit-layout 1.0.0                  # conformance
