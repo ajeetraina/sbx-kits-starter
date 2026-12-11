@@ -1,7 +1,6 @@
 # syntax=docker/sandbox-kit:3
 #
 # v3 kit descriptor (the companion of my-kit.dockerfile, found by stem).
-# This is the v3 equivalent of the repo's root spec.yaml (schema v2).
 # Full grammar: github.com/docker/sandbox-kit-spec (docs/spec/SPEC-v3.md).
 
 schemaVersion: "3"
