@@ -113,6 +113,39 @@ three `my-kit.*` files together.
 See [PUBLISHING.md](./PUBLISHING.md) for the full picture, including multi-arch
 and signing.
 
+## Build kits using Skills
+
+If you use an AI coding agent (Claude Code, etc.), you can author a v3 kit
+conversationally with the **`create-kit-v3`** skill published alongside the
+spec. The skill knows the v3 descriptor schema, the workload-vs-mixin decision,
+the capability grammar, and the build/run/conformance loop — so instead of
+editing the files by hand you describe the tool you want to package and let the
+agent drive.
+
+1. **Clone the v3 spec repo** (it carries the skill):
+
+   ```sh
+   git clone https://github.com/docker/sandbox-kit-spec.git
+   cd sandbox-kit-spec
+   ```
+
+2. **Install the skill** into your agent with the `sbx` CLI:
+
+   ```sh
+   sbx skills add docker/sandbox-kit-spec --skill create-kit-v3
+   ```
+
+3. **Ask your agent to build a kit.** With the skill installed, prompt it with
+   what you want to package, e.g. *"create a mixin kit that installs the
+   `ripgrep` CLI"*. The skill walks the agent through choosing workload or
+   mixin, writing the descriptor and its content recipe, declaring the
+   capabilities it needs, pinning the tool version, and verifying the result
+   with `docker buildx`, `sbx`, and `kit-tck`.
+
+This is the fastest path when you'd rather describe the kit than fill in the
+`my-kit.*` files yourself — the same v3 artifacts come out the other end, ready
+to publish with the steps above.
+
 ## Bundled Kit Initializr (generates v3)
 
 This repo also ships a small Next.js **Kit Initializr** (`app/`, `components/`,
