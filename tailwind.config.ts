@@ -9,17 +9,17 @@ const config: Config = {
     extend: {
       colors: {
         sbx: {
-          bg: "#0b1020",
-          panel: "#121a2e",
-          panel2: "#0f1526",
-          border: "#233150",
-          accent: "#4f8cff",
-          accent2: "#7ba8ff",
-          good: "#3fd39b",
-          warn: "#f4b740",
-          bad: "#ff6b6b",
-          text: "#e6ecff",
-          muted: "#8ea0c6",
+          bg: "#f5f7fb",
+          panel: "#ffffff",
+          panel2: "#eef2f9",
+          border: "#d7deec",
+          accent: "#2f6fed",
+          accent2: "#1d4ed8",
+          good: "#15935f",
+          warn: "#b7791f",
+          bad: "#dc2626",
+          text: "#141c33",
+          muted: "#5a6b8c",
         },
       },
       fontFamily: {

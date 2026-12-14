@@ -1,59 +1,111 @@
 "use client";
 
 import React from "react";
-import { KitBuilder } from "@/components/KitBuilder";
-import { SpecPreview } from "@/components/SpecPreview";
-import { RepoImport } from "@/components/RepoImport";
-import { emptyKit, type KitSpec } from "@/lib/schema-v2";
-import { templates } from "@/lib/templates";
+import JSZip from "jszip";
+import { Initializr } from "@/components/Initializr";
+import { CapabilityPicker } from "@/components/CapabilityPicker";
+import { ExploreModal } from "@/components/ExploreModal";
+import { emptyConfig, validateConfig, type KitConfig } from "@/lib/schema-v3";
+import { buildKitFiles } from "@/lib/kit-export-v3";
+import { encodeConfig, decodeConfig } from "@/lib/share";
+import { presets } from "@/lib/presets";
 
 export default function Home() {
-  const [kit, setKit] = React.useState<KitSpec>(() => emptyKit("mixin"));
-  const [notes, setNotes] = React.useState<string | null>(null);
+  const [config, setConfig] = React.useState<KitConfig>(() => emptyConfig("mixin"));
+  const [exploring, setExploring] = React.useState(false);
+  const [shared, setShared] = React.useState(false);
 
-  function applyTemplate(id: string) {
-    const t = templates.find((t) => t.id === id);
-    if (t) {
-      setKit(t.build());
-      setNotes(null);
+  // Hydrate from a share link (#<encoded>) on first load.
+  React.useEffect(() => {
+    const hash = window.location.hash.replace(/^#/, "");
+    if (hash) {
+      const decoded = decodeConfig(hash);
+      if (decoded) setConfig(decoded);
+    }
+  }, []);
+
+  const issues = React.useMemo(() => validateConfig(config), [config]);
+  const errors = issues.filter((i) => i.severity === "error");
+  const warnings = issues.filter((i) => i.severity === "warning");
+  const files = React.useMemo(() => buildKitFiles(config), [config]);
+  const stem = config.stem || "my-kit";
+
+  async function generate() {
+    const zip = new JSZip();
+    for (const f of files) zip.file(`${stem}/${f.path}`, f.content);
+    const blob = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${stem}.zip`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function share() {
+    const link = `${window.location.origin}${window.location.pathname}#${encodeConfig(config)}`;
+    window.history.replaceState(null, "", `#${encodeConfig(config)}`);
+    try {
+      await navigator.clipboard.writeText(link);
+      setShared(true);
+      setTimeout(() => setShared(false), 1500);
+    } catch {
+      /* clipboard may be blocked; hash is still updated for manual copy */
     }
   }
 
-  function onGenerated(k: KitSpec, n: string | null) {
-    setKit(k);
-    setNotes(n);
-  }
+  // Keyboard shortcuts, Spring-style: ⌘/Ctrl+↵ generate, ⌘/Ctrl+Space explore.
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        void generate();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        setExploring(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files, stem]);
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8">
-      <Header onTemplate={applyTemplate} />
+    <div className="mx-auto max-w-[1200px] px-4 py-6 pb-28 lg:px-8">
+      <Header onPreset={(id) => {
+        const p = presets.find((x) => x.id === id);
+        if (p) setConfig(p.build());
+      }} />
 
-      <div className="mt-6">
-        <RepoImport onGenerated={onGenerated} />
-      </div>
-
-      {notes && (
-        <div className="mt-4 rounded-xl border border-sbx-accent/40 bg-sbx-accent/10 px-4 py-3 text-sm">
-          <span className="font-semibold text-sbx-accent2">✦ Notes from generation:</span>{" "}
-          <span className="text-sbx-text/90">{notes}</span>
-        </div>
-      )}
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_minmax(320px,420px)]">
         <div className="min-w-0">
-          <KitBuilder kit={kit} setKit={setKit} />
+          <Initializr config={config} setConfig={setConfig} />
         </div>
-        <div className="min-w-0 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)]">
-          <SpecPreview kit={kit} />
+        <div className="min-w-0">
+          <h2 className="label mb-2">Capabilities</h2>
+          <CapabilityPicker config={config} setConfig={setConfig} />
         </div>
       </div>
 
-      <Footer />
+      <ActionBar
+        errors={errors.length}
+        warnings={warnings.length}
+        firstError={errors[0]?.message}
+        shared={shared}
+        onGenerate={generate}
+        onExplore={() => setExploring(true)}
+        onShare={share}
+      />
+
+      {exploring && (
+        <ExploreModal stem={stem} files={files} onClose={() => setExploring(false)} />
+      )}
     </div>
   );
 }
 
-function Header({ onTemplate }: { onTemplate: (id: string) => void }) {
+function Header({ onPreset }: { onPreset: (id: string) => void }) {
   return (
     <header className="flex flex-col gap-4 border-b border-sbx-border pb-5 md:flex-row md:items-end md:justify-between">
       <div>
@@ -61,29 +113,26 @@ function Header({ onTemplate }: { onTemplate: (id: string) => void }) {
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-sbx-accent/15 text-lg text-sbx-accent2">
             ⬢
           </span>
-          <h1 className="text-xl font-semibold tracking-tight">sbx Kit Builder</h1>
-          <span className="chip text-sbx-muted">schema v2</span>
+          <h1 className="text-xl font-semibold tracking-tight">sbx Kit Initializr</h1>
+          <span className="chip text-sbx-muted">schema v3</span>
         </div>
         <p className="mt-2 max-w-2xl text-sm text-sbx-muted">
-          Build a Docker Sandbox kit for your product — the way{" "}
-          <a className="text-sbx-accent2 hover:underline" href="https://github.com/ajeetraina/sbx-kits-mem0" target="_blank" rel="noreferrer">mem0</a>,{" "}
-          <a className="text-sbx-accent2 hover:underline" href="https://github.com/ajeetraina/sbx-kits-litellm" target="_blank" rel="noreferrer">litellm</a>, and{" "}
-          <a className="text-sbx-accent2 hover:underline" href="https://github.com/docker/sbx-kits-contrib" target="_blank" rel="noreferrer">others</a>{" "}
-          did. Start from your repo, a template, or scratch — then download <code className="text-sbx-text">spec.yaml</code> or the full kit.
+          Generate a ready-to-build Docker Sandbox kit — pick a kind, an install
+          method, and the capabilities it needs, then <strong className="text-sbx-text">Generate</strong>.
+          No API key; the output is fully reproducible from the form.
         </p>
       </div>
-
       <div className="shrink-0">
-        <div className="label">Start from a template</div>
+        <div className="label">Start from</div>
         <div className="flex flex-wrap gap-2">
-          {templates.map((t) => (
+          {presets.map((p) => (
             <button
-              key={t.id}
+              key={p.id}
               className="chip hover:border-sbx-accent/60"
-              title={t.blurb}
-              onClick={() => onTemplate(t.id)}
+              title={p.blurb}
+              onClick={() => onPreset(p.id)}
             >
-              {t.label}
+              {p.label}
             </button>
           ))}
         </div>
@@ -92,17 +141,57 @@ function Header({ onTemplate }: { onTemplate: (id: string) => void }) {
   );
 }
 
-function Footer() {
+function ActionBar({
+  errors,
+  warnings,
+  firstError,
+  shared,
+  onGenerate,
+  onExplore,
+  onShare,
+}: {
+  errors: number;
+  warnings: number;
+  firstError?: string;
+  shared: boolean;
+  onGenerate: () => void;
+  onExplore: () => void;
+  onShare: () => void;
+}) {
+  const ok = errors === 0;
   return (
-    <footer className="mt-10 border-t border-sbx-border pt-5 text-xs text-sbx-muted">
-      <p>
-        Kits follow the schema-v2 field reference in{" "}
-        <a className="text-sbx-accent2 hover:underline" href="https://github.com/docker/sbx-kits-contrib" target="_blank" rel="noreferrer">
-          docker/sbx-kits-contrib
-        </a>
-        . AI generation uses an OpenAI-compatible model and needs <code className="text-sbx-text">OPENAI_API_KEY</code>; repo import
-        works without a key but a <code className="text-sbx-text">GITHUB_TOKEN</code> raises the rate limit.
-      </p>
-    </footer>
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-sbx-border bg-sbx-panel/90 backdrop-blur">
+      <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3 lg:px-8">
+        <div className="min-w-0 text-sm">
+          {ok ? (
+            <span className="text-sbx-good">● valid</span>
+          ) : (
+            <span className="text-sbx-bad" title={firstError}>
+              ● {errors} error{errors > 1 ? "s" : ""}
+              {firstError ? <span className="ml-2 hidden text-sbx-muted sm:inline">— {firstError}</span> : null}
+            </span>
+          )}
+          {warnings > 0 && (
+            <span className="ml-3 text-sbx-warn">▲ {warnings} warning{warnings > 1 ? "s" : ""}</span>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button className="btn-ghost" onClick={onExplore}>
+            Explore <kbd className="ml-1 hidden text-[10px] text-sbx-muted sm:inline">⌘␣</kbd>
+          </button>
+          <button className="btn-ghost" onClick={onShare}>
+            {shared ? "✓ Link copied" : "Share"}
+          </button>
+          <button
+            className="btn inline-flex items-center gap-2 bg-sbx-good px-3.5 py-2 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
+            onClick={onGenerate}
+            disabled={!ok}
+            title={ok ? "Download the kit" : firstError}
+          >
+            ⬇ Generate <kbd className="ml-1 hidden text-[10px] text-white/70 sm:inline">⌘↵</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

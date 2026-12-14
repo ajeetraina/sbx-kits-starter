@@ -2,7 +2,7 @@
   "name": "sbx-kits-starter",
   "version": "0.1.0",
   "private": true,
-  "description": "Starter template for authoring a v3 Docker Sandbox (sbx) kit, bundled with a Next.js Kit Builder portal that AI-generates a (v2) kit from your product's repository.",
+  "description": "Starter template for authoring a v3 Docker Sandbox (sbx) kit, bundled with a Next.js Kit Initializr that generates a ready-to-build v3 kit from a simple form.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +12,6 @@
   "dependencies": {
     "jszip": "^3.10.1",
     "next": "^15.5.23",
-    "openai": "^7.4.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "yaml": "^2.6.1"
