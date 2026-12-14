@@ -145,6 +145,39 @@ export function Section({
   );
 }
 
+/** A segmented single-choice control (radio group styled as a pill row). */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string }[];
+}) {
+  return (
+    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-sbx-border bg-sbx-panel2 p-1">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`rounded-md px-3 py-1.5 text-sm transition ${
+              active
+                ? "bg-sbx-accent text-white shadow-sm"
+                : "text-sbx-muted hover:text-sbx-text"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Toggle({
   checked,
   onChange,

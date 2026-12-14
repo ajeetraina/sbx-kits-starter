@@ -47,8 +47,8 @@ scripts/
   push-kit.sh                 # publish via `docker buildx build --push`
 .github/workflows/
   publish.yml                 # publish the kit automatically on a v* tag
-  ci.yml                      # type-check and build the portal on push/PR
-  deploy.yml                  # dormant Vercel deploy for the portal
+  ci.yml                      # type-check and build the Initializr on push/PR
+  deploy.yml                  # dormant Vercel deploy for the Initializr
 README.md                     # this file
 PUBLISHING.md                 # the two ways to publish a kit
 ```
@@ -113,16 +113,20 @@ three `my-kit.*` files together.
 See [PUBLISHING.md](./PUBLISHING.md) for the full picture, including multi-arch
 and signing.
 
-## Bundled Kit Builder portal (generates v2)
+## Bundled Kit Initializr (generates v3)
 
-This repo also ships a small Next.js "Kit Builder" portal (`app/`, `components/`,
-`lib/`) that imports a product repo and AI-generates a kit for it. It is kept
-here as a convenience and still emits the **v2** `spec.yaml` grammar, one schema
-version behind the v3 starter above. Treat its output as a draft to migrate to
-v3, not as a v3 kit. Run it with:
+This repo also ships a small Next.js **Kit Initializr** (`app/`, `components/`,
+`lib/`) — a start.spring.io for sbx kits. Pick a kind (mixin or workload), an
+install method (Python / Node / Go / binary), and the capabilities the kit needs
+(network policy, agent context, credentials, injected files), then **Generate**
+to download a ready-to-build **v3** kit: `<name>.yaml`, `<name>.dockerfile`,
+`<name>-context.md`, `files/`, `scripts/push-kit.sh`, and the publish workflow.
+
+It is **purely deterministic** — no API key, no network calls. The whole form
+state is encoded into the **Share** link, so a URL reproduces the exact kit.
+**Explore** previews every generated file before you download. Run it with:
 
 ```sh
 npm install
-cp .env.example .env.local   # set OPENAI_API_KEY
 npm run dev                  # http://localhost:3000
 ```

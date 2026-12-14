@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "sbx Kit Builder",
+  title: "sbx Kit Initializr",
   description:
-    "Build Docker Sandbox (sbx) kits for your product — schema v2 — with AI-assisted generation from your repository.",
+    "Generate a ready-to-build Docker Sandbox (sbx) kit (schema v3) from a simple form — no API key, fully reproducible.",
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-mono antialiased">{children}</body>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
