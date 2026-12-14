@@ -116,8 +116,9 @@ and signing.
 ## Build kits using Skills
 
 If you use an AI coding agent (Claude Code, etc.), you can author a v3 kit
-conversationally with the **`create-kit-v3`** skill published alongside the
-spec. The skill knows the v3 descriptor schema, the workload-vs-mixin decision,
+conversationally with the
+[**`create-kit-v3`**](https://github.com/docker/sandbox-kit-spec/tree/main/skills/create-kit-v3)
+skill published alongside the spec. The skill knows the v3 descriptor schema, the workload-vs-mixin decision,
 the capability grammar, and the build/run/conformance loop — so instead of
 editing the files by hand you describe the tool you want to package and let the
 agent drive.
