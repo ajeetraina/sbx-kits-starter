@@ -10,18 +10,204 @@ export function Field({
 }: {
   label: string;
   hint?: string;
-  /** Plain-language explanation shown under the control, for first-time users. */
+  /** Details revealed by the "?" button next to the label. */
   help?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const [open, setOpen] = React.useState(false);
   return (
     <div>
-      <label className="label">
-        {label}
-        {hint && <span className="ml-2 normal-case tracking-normal text-sbx-muted/70">{hint}</span>}
-      </label>
+      <div className="mb-1.5 flex items-center gap-1.5">
+        <label className="label mb-0">
+          {label}
+          {hint && <span className="ml-2 font-normal text-sbx-muted">{hint}</span>}
+        </label>
+        {help && <HelpButton open={open} onClick={() => setOpen((o) => !o)} label={label} />}
+      </div>
+      {help && open && <div className="help-panel">{help}</div>}
       {children}
-      {help && <p className="help">{help}</p>}
+    </div>
+  );
+}
+
+export function HelpButton({
+  open,
+  onClick,
+  label,
+}: {
+  open: boolean;
+  onClick: () => void;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="help-btn"
+      aria-expanded={open}
+      aria-label={`${open ? "Hide" : "Show"} help for ${label}`}
+      title={open ? "Hide details" : "What is this?"}
+      onClick={onClick}
+    >
+      ?
+    </button>
+  );
+}
+
+/** A small inline "More options" disclosure for rarely-changed fields. */
+export function Disclosure({
+  label,
+  children,
+  defaultOpen = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-sbx-text underline decoration-sbx-border underline-offset-4 hover:decoration-sbx-ink"
+      >
+        <Chevron open={open} />
+        {label}
+      </button>
+      {open && <div className="mt-4 space-y-4">{children}</div>}
+    </div>
+  );
+}
+
+export function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className={`h-3.5 w-3.5 shrink-0 text-sbx-muted transition-transform ${open ? "rotate-90" : ""}`}
+      aria-hidden
+    >
+      <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * One numbered step on the vertical rail (docs.docker.com timeline style).
+ * Collapsed, it shows a one-line summary of what was chosen.
+ */
+export function Step({
+  n,
+  title,
+  summary,
+  open,
+  onToggle,
+  errors = 0,
+  last = false,
+  onContinue,
+  continueLabel,
+  children,
+}: {
+  n: number;
+  title: string;
+  summary?: React.ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  errors?: number;
+  last?: boolean;
+  onContinue?: () => void;
+  continueLabel?: string;
+  children: React.ReactNode;
+}) {
+  const id = `step-${n}`;
+  return (
+    <li className="relative pl-12 sm:pl-14" id={id}>
+      {!last && (
+        <span aria-hidden className="absolute bottom-[-1.5rem] left-[15px] top-10 w-px bg-sbx-border sm:left-[17px]" />
+      )}
+      <span
+        aria-hidden
+        className={`absolute left-0 top-3 grid h-8 w-8 place-items-center rounded-full text-sm font-semibold transition sm:h-9 sm:w-9 ${
+          errors > 0
+            ? "bg-sbx-bad text-white"
+            : open
+              ? "bg-sbx-ink text-white"
+              : "border border-sbx-border bg-sbx-panel text-sbx-ink"
+        }`}
+      >
+        {n}
+      </span>
+      <section className="panel overflow-hidden">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          className="flex w-full items-center gap-3 px-5 py-4 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium uppercase tracking-wide text-sbx-muted">
+              Step {n}
+            </span>
+            <span className="block text-base font-semibold text-sbx-ink">{title}</span>
+            {!open && summary && (
+              <span className="mt-0.5 block truncate text-sm text-sbx-muted">{summary}</span>
+            )}
+          </span>
+          {errors > 0 && (
+            <span className="shrink-0 rounded-full bg-sbx-bad/10 px-2 py-0.5 text-xs font-medium text-sbx-bad">
+              {errors} to fix
+            </span>
+          )}
+          <Chevron open={open} />
+        </button>
+        {open && (
+          <div id={`${id}-body`} className="border-t border-sbx-border px-5 py-5">
+            {children}
+            {onContinue && (
+              <div className="mt-6 flex justify-end">
+                <button type="button" className="btn-primary" onClick={onContinue}>
+                  {continueLabel ?? "Continue"} <span aria-hidden>→</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+    </li>
+  );
+}
+
+/** A collapsible row inside a step (used for capabilities). */
+export function AccordionItem({
+  title,
+  summary,
+  active,
+  children,
+}: {
+  title: string;
+  summary: React.ReactNode;
+  active?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <div className="border-b border-sbx-border last:border-b-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-3 py-3 text-left"
+      >
+        <Chevron open={open} />
+        <span className="flex-1 text-sm font-medium text-sbx-ink">{title}</span>
+        <span
+          className={`shrink-0 text-xs ${active ? "font-medium text-sbx-good" : "text-sbx-muted"}`}
+        >
+          {summary}
+        </span>
+      </button>
+      {open && <div className="pb-5 pl-6">{children}</div>}
     </div>
   );
 }
@@ -55,17 +241,17 @@ export function ChoiceCards<T extends string>({
             onClick={() => onChange(o.value)}
             className={`flex flex-col justify-start rounded-lg border p-3 text-left transition ${
               active
-                ? "border-sbx-accent bg-sbx-accent/5 ring-2 ring-sbx-accent/25"
-                : "border-sbx-border bg-sbx-panel2 hover:border-sbx-accent/60"
+                ? "border-sbx-ink bg-white ring-1 ring-sbx-ink"
+                : "border-sbx-border bg-white hover:border-sbx-ink/40"
             }`}
           >
             <div className="flex items-center gap-2">
               <span
                 className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
-                  active ? "border-sbx-accent" : "border-sbx-border"
+                  active ? "border-sbx-ink" : "border-sbx-border"
                 }`}
               >
-                {active && <span className="h-2 w-2 rounded-full bg-sbx-accent" />}
+                {active && <span className="h-2 w-2 rounded-full bg-sbx-ink" />}
               </span>
               <span className="text-sm font-semibold text-sbx-text">{o.title}</span>
               {o.badge && (
@@ -175,41 +361,6 @@ export function StringList({
   );
 }
 
-export function Section({
-  title,
-  subtitle,
-  right,
-  children,
-  defaultOpen = true,
-}: {
-  title: string;
-  subtitle?: string;
-  right?: React.ReactNode;
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-}) {
-  const [open, setOpen] = React.useState(defaultOpen);
-  return (
-    <section className="panel overflow-hidden">
-      <header className="flex items-center justify-between gap-3 px-4 py-3">
-        <button
-          type="button"
-          className="flex items-center gap-2 text-left"
-          onClick={() => setOpen((o) => !o)}
-        >
-          <span className={`text-sbx-muted transition ${open ? "rotate-90" : ""}`}>›</span>
-          <span>
-            <span className="text-sm font-semibold text-sbx-text">{title}</span>
-            {subtitle && <span className="ml-2 text-xs text-sbx-muted">{subtitle}</span>}
-          </span>
-        </button>
-        {right}
-      </header>
-      {open && <div className="border-t border-sbx-border px-4 py-4">{children}</div>}
-    </section>
-  );
-}
-
 /** A segmented single-choice control (radio group styled as a pill row). */
 export function Segmented<T extends string>({
   value,
@@ -221,7 +372,7 @@ export function Segmented<T extends string>({
   options: { value: T; label: string }[];
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-sbx-border bg-sbx-panel2 p-1">
+    <div className="inline-flex flex-wrap gap-1 rounded-lg border border-sbx-border bg-white p-1">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -231,7 +382,7 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition ${
               active
-                ? "bg-sbx-accent text-white shadow-sm"
+                ? "bg-sbx-ink text-white shadow-sm"
                 : "text-sbx-muted hover:text-sbx-text"
             }`}
           >
@@ -256,7 +407,7 @@ export function Toggle({
     <label className="flex cursor-pointer items-center gap-2 text-sm text-sbx-text">
       <input
         type="checkbox"
-        className="h-4 w-4 rounded border-sbx-border bg-sbx-panel2 accent-sbx-accent"
+        className="h-4 w-4 rounded border-sbx-border accent-sbx-ink"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />

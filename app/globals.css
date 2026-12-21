@@ -13,10 +13,8 @@ body {
 
 body {
   @apply bg-sbx-bg text-sbx-text;
-  background-image:
-    radial-gradient(900px 500px at 100% -10%, rgba(47, 111, 237, 0.04), transparent),
-    radial-gradient(700px 400px at -10% 110%, rgba(21, 147, 95, 0.03), transparent);
-  background-attachment: fixed;
+  background-image: linear-gradient(180deg, #dde7fa 0, #e9ecf3 260px, #f3f2ef 620px);
+  background-repeat: no-repeat;
 }
 
 /* Thin, quiet scrollbars */
@@ -35,19 +33,33 @@ body {
 
 @layer components {
   .panel {
-    @apply rounded-xl border border-sbx-border bg-sbx-panel/70 backdrop-blur;
+    @apply rounded-xl border border-sbx-border bg-sbx-panel shadow-[0_1px_2px_rgba(0,0,0,0.03)];
   }
   .label {
-    @apply block text-xs font-medium uppercase tracking-wide text-sbx-muted mb-1.5;
+    @apply block text-sm font-medium text-sbx-text mb-1.5;
   }
   .help {
     @apply mt-1.5 text-xs leading-relaxed text-sbx-muted;
+  }
+  .help-btn {
+    @apply grid h-4 w-4 shrink-0 place-items-center rounded-full border border-sbx-border bg-sbx-panel
+      text-[10px] font-semibold leading-none text-sbx-muted transition
+      hover:border-sbx-ink hover:text-sbx-ink;
+  }
+  .help-btn[aria-expanded="true"] {
+    @apply border-sbx-ink bg-sbx-ink text-white;
+  }
+  .help-panel {
+    @apply mb-2 rounded-lg border-l-2 border-sbx-accent bg-sbx-accent/5 px-3 py-2 text-xs leading-relaxed text-sbx-text;
+  }
+  .help-panel code {
+    @apply rounded bg-white px-1 font-mono text-[11px];
   }
   .help code {
     @apply rounded bg-sbx-panel2 px-1 font-mono text-[11px] text-sbx-text;
   }
   .input {
-    @apply w-full rounded-lg border border-sbx-border bg-sbx-panel2 px-3 py-2 text-sm text-sbx-text
+    @apply w-full rounded-lg border border-sbx-border bg-white px-3 py-2 text-sm text-sbx-text
       placeholder:text-sbx-muted/60 outline-none transition
       focus:border-sbx-accent focus:ring-2 focus:ring-sbx-accent/30;
   }
@@ -56,10 +68,10 @@ body {
       transition disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-sbx-accent text-white hover:bg-sbx-accent2;
+    @apply btn bg-sbx-ink text-white hover:bg-black;
   }
   .btn-ghost {
-    @apply btn border border-sbx-border bg-sbx-panel2 text-sbx-text hover:border-sbx-accent/60;
+    @apply btn border border-sbx-border bg-sbx-panel text-sbx-text hover:border-sbx-ink/40;
   }
   .btn-sm {
     @apply px-2.5 py-1 text-xs;

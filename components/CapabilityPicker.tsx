@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Field, TextInput, TextArea, StringList, Toggle } from "./ui";
+import { Field, TextInput, TextArea, StringList, Toggle, AccordionItem } from "./ui";
 import type { KitConfig, CredentialConfig } from "@/lib/schema-v3";
 
-/** The Spring "dependencies" analogue: toggleable capability cards. */
+/** Step 4: each capability is a collapsible row with a one-line status. */
 export function CapabilityPicker({
   config,
   setConfig,
@@ -12,128 +12,129 @@ export function CapabilityPicker({
   config: KitConfig;
   setConfig: React.Dispatch<React.SetStateAction<KitConfig>>;
 }) {
-  const [q, setQ] = React.useState("");
   const patch = (p: Partial<KitConfig>) => setConfig((c) => ({ ...c, ...p }));
-
-  const cards: {
-    key: string;
-    title: string;
-    desc: string;
-    tags: string;
-    node: React.ReactNode;
-  }[] = [
-    {
-      key: "network",
-      title: "Network policy",
-      desc: "Sandboxes block the internet by default. List the hosts your build needs to download from, and the hosts your tool calls at runtime.",
-      tags: "network allow hosts domains",
-      node: (
-        <div className="space-y-3">
-          <Field label="Install phase" hint="hosts the build may reach" help="Prefilled from the install method. Add any extra download hosts.">
-            <StringList
-              values={config.net.install}
-              onChange={(install) => setConfig((c) => ({ ...c, net: { ...c.net, install } }))}
-              placeholder="pypi.org"
-            />
-          </Field>
-          <Field label="Runtime phase" hint="hosts the running agent may reach">
-            <StringList
-              values={config.net.runtime}
-              onChange={(runtime) => setConfig((c) => ({ ...c, net: { ...c.net, runtime } }))}
-              placeholder="api.example.com"
-            />
-          </Field>
-        </div>
-      ),
-    },
-    {
-      key: "agent-context",
-      title: "Agent context",
-      desc: "Markdown the agent reads at startup, so it knows your tool exists and how to use it. Recommended for mixins.",
-      tags: "agent context instructions markdown",
-      node: (
-        <div className="space-y-3">
-          <Toggle
-            checked={config.agentContext.enabled}
-            onChange={(enabled) =>
-              setConfig((c) => ({ ...c, agentContext: { ...c.agentContext, enabled } }))
-            }
-            label={`Emit ${config.stem || "my-kit"}-context.md`}
-          />
-          {config.agentContext.enabled && (
-            <TextArea
-              value={config.agentContext.body}
-              onChange={(body) =>
-                setConfig((c) => ({ ...c, agentContext: { ...c.agentContext, body } }))
-              }
-              placeholder={"## " + (config.displayName || "My Kit") + "\n\nWhat the agent can now do..."}
-              rows={6}
-            />
-          )}
-        </div>
-      ),
-    },
-    {
-      key: "credentials",
-      title: "Credentials",
-      desc: "API keys the sandbox proxy adds to requests for you. The secret never enters the sandbox. Skip this if your tool needs no keys.",
-      tags: "credential api key secret inject bearer",
-      node: <CredentialEditor config={config} setConfig={setConfig} />,
-    },
-    {
-      key: "files",
-      title: "Injected files",
-      desc: "Config files placed in the agent's home directory, such as a default settings file for your tool. Usually not needed.",
-      tags: "files home inject content",
-      node: <FileEditor config={config} setConfig={setConfig} />,
-    },
-    {
-      key: "requires",
-      title: "Requires",
-      desc: "What must already exist in the base sandbox for this kit to work. Leave empty unless you're sure: every requirement narrows where the kit can run.",
-      tags: "requires precondition base dependency",
-      node: (
-        <Field label="Required provides" hint="hard preconditions on the base — usually empty">
-          <StringList
-            values={config.requires}
-            onChange={(requires) => patch({ requires })}
-            placeholder="python@3"
-          />
-        </Field>
-      ),
-    },
-  ];
-
-  const filtered = q
-    ? cards.filter((c) =>
-        (c.title + " " + c.tags).toLowerCase().includes(q.toLowerCase()),
-      )
-    : cards;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const installHosts = config.net.install.filter(Boolean).length;
+  const runtimeHosts = config.net.runtime.filter(Boolean).length;
 
   return (
-    <div className="space-y-4">
-      <input
-        className="input"
-        value={q}
-        placeholder="Filter capabilities…"
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <p className="help mt-0 px-1">
-        Optional extras your kit can declare. The defaults are filled in for you; change only
-        what your tool needs.
+    <div>
+      <p className="mb-2 text-sm text-sbx-muted">
+        Optional extras. The defaults are filled in for you, so open one only if your tool needs
+        it.
       </p>
-      {filtered.map((card) => (
-        <section key={card.key} className="panel px-4 py-4">
-          <div className="text-sm font-semibold text-sbx-text">{card.title}</div>
-          <p className="help mb-3 mt-1">{card.desc}</p>
-          {card.node}
-        </section>
-      ))}
-      {filtered.length === 0 && (
-        <p className="px-1 text-sm text-sbx-muted">No capability matches “{q}”.</p>
-      )}
+      <div>
+        <AccordionItem
+          title="Network policy"
+          active={installHosts + runtimeHosts > 0}
+          summary={`${plural(installHosts, "build host")} · ${plural(runtimeHosts, "runtime host")}`}
+        >
+          <Intro>
+            Sandboxes block the internet by default. List the hosts the build downloads from and
+            the hosts your tool calls while running.
+          </Intro>
+          <div className="space-y-4">
+            <Field
+              label="Build-time hosts"
+              help="Reached only while the kit is built, such as package registries. Prefilled from the install method in step 3."
+            >
+              <StringList
+                values={config.net.install}
+                onChange={(install) => setConfig((c) => ({ ...c, net: { ...c.net, install } }))}
+                placeholder="pypi.org"
+              />
+            </Field>
+            <Field
+              label="Runtime hosts"
+              help="Reached by the agent while it uses your tool, such as your product's API. Use host.docker.internal:<port> for a service on your machine."
+            >
+              <StringList
+                values={config.net.runtime}
+                onChange={(runtime) => setConfig((c) => ({ ...c, net: { ...c.net, runtime } }))}
+                placeholder="api.example.com"
+              />
+            </Field>
+          </div>
+        </AccordionItem>
+
+        <AccordionItem
+          title="Agent context"
+          active={config.agentContext.enabled}
+          summary={config.agentContext.enabled ? "On" : "Off"}
+        >
+          <Intro>
+            Markdown the agent reads at startup, so it knows your tool exists and how to use it.
+            Recommended for mixins.
+          </Intro>
+          <div className="space-y-3">
+            <Toggle
+              checked={config.agentContext.enabled}
+              onChange={(enabled) =>
+                setConfig((c) => ({ ...c, agentContext: { ...c.agentContext, enabled } }))
+              }
+              label={`Include ${config.stem || "my-kit"}-context.md`}
+            />
+            {config.agentContext.enabled && (
+              <TextArea
+                value={config.agentContext.body}
+                onChange={(body) =>
+                  setConfig((c) => ({ ...c, agentContext: { ...c.agentContext, body } }))
+                }
+                placeholder={"## " + (config.displayName || "My Kit") + "\n\nWhat the agent can now do..."}
+                rows={6}
+              />
+            )}
+          </div>
+        </AccordionItem>
+
+        <AccordionItem
+          title="Credentials"
+          active={config.credentials.length > 0}
+          summary={config.credentials.length ? plural(config.credentials.length, "key") : "None"}
+        >
+          <Intro>
+            API keys the sandbox proxy adds to your tool&apos;s requests. The secret itself never
+            enters the sandbox. Skip this if your tool needs no keys.
+          </Intro>
+          <CredentialEditor config={config} setConfig={setConfig} />
+        </AccordionItem>
+
+        <AccordionItem
+          title="Files in the agent's home"
+          active={config.homeFiles.length > 0}
+          summary={config.homeFiles.length ? plural(config.homeFiles.length, "file") : "None"}
+        >
+          <Intro>
+            Config files placed in the agent&apos;s home directory, such as default settings for
+            your tool. Usually not needed.
+          </Intro>
+          <FileEditor config={config} setConfig={setConfig} />
+        </AccordionItem>
+
+        <AccordionItem
+          title="Requirements on the base"
+          active={config.requires.filter(Boolean).length > 0}
+          summary={config.requires.filter(Boolean).length ? plural(config.requires.filter(Boolean).length, "requirement") : "None"}
+        >
+          <Intro>
+            What must already exist in the base sandbox for this kit to work. Leave it empty
+            unless you&apos;re sure: every requirement narrows where the kit can run.
+          </Intro>
+          <Field label="Required provides" hint="such as python@3">
+            <StringList
+              values={config.requires}
+              onChange={(requires) => patch({ requires })}
+              placeholder="python@3"
+            />
+          </Field>
+        </AccordionItem>
+      </div>
     </div>
   );
+}
+
+function Intro({ children }: { children: React.ReactNode }) {
+  return <p className="mb-4 text-sm leading-relaxed text-sbx-muted">{children}</p>;
 }
 
 function CredentialEditor({
@@ -170,7 +171,7 @@ function CredentialEditor({
   return (
     <div className="space-y-4">
       {creds.map((cr, i) => (
-        <div key={i} className="rounded-lg border border-sbx-border bg-sbx-panel2/60 p-3 space-y-3">
+        <div key={i} className="rounded-lg border border-sbx-border bg-sbx-panel2 p-3 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wide text-sbx-muted">
               Credential {i + 1}
@@ -240,10 +241,10 @@ function FileEditor({
   return (
     <div className="space-y-4">
       <p className="text-xs text-sbx-muted">
-        Copied into <code className="text-sbx-text">/home/agent/</code>. Paths are relative (no leading /).
+        Copied into <code className="text-sbx-text">/home/agent/</code>. Use relative paths (no leading /).
       </p>
       {files.map((f, i) => (
-        <div key={i} className="rounded-lg border border-sbx-border bg-sbx-panel2/60 p-3 space-y-2">
+        <div key={i} className="rounded-lg border border-sbx-border bg-sbx-panel2 p-3 space-y-2">
           <div className="flex gap-2">
             <input
               className="input font-mono"
