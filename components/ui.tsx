@@ -5,10 +5,13 @@ import React from "react";
 export function Field({
   label,
   hint,
+  help,
   children,
 }: {
   label: string;
   hint?: string;
+  /** Plain-language explanation shown under the control, for first-time users. */
+  help?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -18,6 +21,68 @@ export function Field({
         {hint && <span className="ml-2 normal-case tracking-normal text-sbx-muted/70">{hint}</span>}
       </label>
       {children}
+      {help && <p className="help">{help}</p>}
+    </div>
+  );
+}
+
+/** Large, self-explaining single-choice cards (used where the choice needs context). */
+export function ChoiceCards<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: {
+    value: T;
+    title: string;
+    badge?: string;
+    body: React.ReactNode;
+    example?: React.ReactNode;
+  }[];
+}) {
+  return (
+    <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`flex flex-col justify-start rounded-lg border p-3 text-left transition ${
+              active
+                ? "border-sbx-accent bg-sbx-accent/5 ring-2 ring-sbx-accent/25"
+                : "border-sbx-border bg-sbx-panel2 hover:border-sbx-accent/60"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${
+                  active ? "border-sbx-accent" : "border-sbx-border"
+                }`}
+              >
+                {active && <span className="h-2 w-2 rounded-full bg-sbx-accent" />}
+              </span>
+              <span className="text-sm font-semibold text-sbx-text">{o.title}</span>
+              {o.badge && (
+                <span className="rounded-full bg-sbx-good/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sbx-good">
+                  {o.badge}
+                </span>
+              )}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-sbx-muted">{o.body}</p>
+            {o.example && (
+              <p className="mt-1.5 text-xs leading-relaxed text-sbx-muted/80">
+                <span className="font-medium text-sbx-text/80">e.g.</span> {o.example}
+              </p>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

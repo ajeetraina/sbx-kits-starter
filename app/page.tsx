@@ -117,13 +117,20 @@ function Header({ onPreset }: { onPreset: (id: string) => void }) {
           <span className="chip text-sbx-muted">schema v3</span>
         </div>
         <p className="mt-2 max-w-2xl text-sm text-sbx-muted">
-          Generate a ready-to-build Docker Sandbox kit — pick a kind, an install
-          method, and the capabilities it needs, then <strong className="text-sbx-text">Generate</strong>.
-          No API key; the output is fully reproducible from the form.
+          A <strong className="text-sbx-text">kit</strong> packages a tool so AI agents running in
+          Docker Sandboxes can use it: what to install, which hosts it may reach, which keys it
+          needs, and what to tell the agent about it. Fill in the form and download a
+          ready-to-build kit. No API key; the output is fully reproducible from the form.
         </p>
+        <ol className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-sbx-muted">
+          <li><span className="font-semibold text-sbx-accent">1</span> Pick a preset, or start blank</li>
+          <li><span className="font-semibold text-sbx-accent">2</span> Name your tool and how it installs</li>
+          <li><span className="font-semibold text-sbx-accent">3</span> Adjust capabilities if needed</li>
+          <li><span className="font-semibold text-sbx-accent">4</span> <strong className="text-sbx-text">Generate</strong> and follow the README</li>
+        </ol>
       </div>
       <div className="shrink-0">
-        <div className="label">Start from</div>
+        <div className="label">Start from a preset</div>
         <div className="flex flex-wrap gap-2">
           {presets.map((p) => (
             <button

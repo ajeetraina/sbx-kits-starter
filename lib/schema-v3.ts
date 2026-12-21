@@ -108,6 +108,14 @@ export const METHOD_LABELS: Record<InstallMethod, string> = {
   binary: "Binary (curl)",
 };
 
+/** One-line, plain-language explanation of each install method. */
+export const METHOD_HELP: Record<InstallMethod, string> = {
+  python: "For tools published on PyPI. Installed into its own environment with uv, so it doesn't depend on the agent's Python.",
+  node: "For tools published on npm. Installed globally with npm.",
+  go: "For Go tools. Built from source with go install at the pinned version.",
+  binary: "For a prebuilt executable, such as a GitHub release asset. Downloaded with curl.",
+};
+
 export function emptyConfig(kind: KitKind = "mixin"): KitConfig {
   return {
     kind,

@@ -40,6 +40,12 @@ body {
   .label {
     @apply block text-xs font-medium uppercase tracking-wide text-sbx-muted mb-1.5;
   }
+  .help {
+    @apply mt-1.5 text-xs leading-relaxed text-sbx-muted;
+  }
+  .help code {
+    @apply rounded bg-sbx-panel2 px-1 font-mono text-[11px] text-sbx-text;
+  }
   .input {
     @apply w-full rounded-lg border border-sbx-border bg-sbx-panel2 px-3 py-2 text-sm text-sbx-text
       placeholder:text-sbx-muted/60 outline-none transition

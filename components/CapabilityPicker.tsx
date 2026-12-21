@@ -15,14 +15,21 @@ export function CapabilityPicker({
   const [q, setQ] = React.useState("");
   const patch = (p: Partial<KitConfig>) => setConfig((c) => ({ ...c, ...p }));
 
-  const cards: { key: string; title: string; tags: string; node: React.ReactNode }[] = [
+  const cards: {
+    key: string;
+    title: string;
+    desc: string;
+    tags: string;
+    node: React.ReactNode;
+  }[] = [
     {
       key: "network",
       title: "Network policy",
+      desc: "Sandboxes block the internet by default. List the hosts your build needs to download from, and the hosts your tool calls at runtime.",
       tags: "network allow hosts domains",
       node: (
         <div className="space-y-3">
-          <Field label="Install phase" hint="hosts the build may reach">
+          <Field label="Install phase" hint="hosts the build may reach" help="Prefilled from the install method. Add any extra download hosts.">
             <StringList
               values={config.net.install}
               onChange={(install) => setConfig((c) => ({ ...c, net: { ...c.net, install } }))}
@@ -42,6 +49,7 @@ export function CapabilityPicker({
     {
       key: "agent-context",
       title: "Agent context",
+      desc: "Markdown the agent reads at startup, so it knows your tool exists and how to use it. Recommended for mixins.",
       tags: "agent context instructions markdown",
       node: (
         <div className="space-y-3">
@@ -68,18 +76,21 @@ export function CapabilityPicker({
     {
       key: "credentials",
       title: "Credentials",
+      desc: "API keys the sandbox proxy adds to requests for you. The secret never enters the sandbox. Skip this if your tool needs no keys.",
       tags: "credential api key secret inject bearer",
       node: <CredentialEditor config={config} setConfig={setConfig} />,
     },
     {
       key: "files",
       title: "Injected files",
+      desc: "Config files placed in the agent's home directory, such as a default settings file for your tool. Usually not needed.",
       tags: "files home inject content",
       node: <FileEditor config={config} setConfig={setConfig} />,
     },
     {
       key: "requires",
       title: "Requires",
+      desc: "What must already exist in the base sandbox for this kit to work. Leave empty unless you're sure: every requirement narrows where the kit can run.",
       tags: "requires precondition base dependency",
       node: (
         <Field label="Required provides" hint="hard preconditions on the base — usually empty">
@@ -107,9 +118,14 @@ export function CapabilityPicker({
         placeholder="Filter capabilities…"
         onChange={(e) => setQ(e.target.value)}
       />
+      <p className="help mt-0 px-1">
+        Optional extras your kit can declare. The defaults are filled in for you; change only
+        what your tool needs.
+      </p>
       {filtered.map((card) => (
         <section key={card.key} className="panel px-4 py-4">
-          <div className="mb-3 text-sm font-semibold text-sbx-text">{card.title}</div>
+          <div className="text-sm font-semibold text-sbx-text">{card.title}</div>
+          <p className="help mb-3 mt-1">{card.desc}</p>
           {card.node}
         </section>
       ))}

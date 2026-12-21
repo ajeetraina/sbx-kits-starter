@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { Field, TextInput, TextArea, StringList, Section, Segmented } from "./ui";
+import { Field, TextInput, TextArea, StringList, Section, Segmented, ChoiceCards } from "./ui";
 import {
   METHOD_NETWORK,
+  METHOD_HELP,
   METHOD_LABELS,
   type KitConfig,
   type InstallMethod,
@@ -34,19 +35,43 @@ export function Initializr({
     <div className="space-y-4">
       <Section title="Kit" subtitle="what you're building">
         <div className="space-y-4">
-          <Field label="Kind">
-            <Segmented<KitKind>
+          <Field
+            label="Kind"
+            help={
+              <>
+                Not sure? Pick <strong className="text-sbx-text">Mixin</strong>. Most kits add a
+                tool to an agent that already exists. You only need a workload if you are
+                packaging a new agent itself.
+              </>
+            }
+          >
+            <ChoiceCards<KitKind>
               value={config.kind}
               onChange={(kind) => patch({ kind })}
               options={[
-                { value: "mixin", label: "Mixin (overlay)" },
-                { value: "workload", label: "Workload (base)" },
+                {
+                  value: "mixin",
+                  title: "Mixin",
+                  badge: "Most common",
+                  body: "An add-on layered onto any agent sandbox (Claude Code, Codex, Gemini…). It adds your CLI or library, plus the env vars, network access, credentials and instructions it needs.",
+                  example: "add ripgrep, a database CLI, or an SDK to every agent.",
+                },
+                {
+                  value: "workload",
+                  title: "Workload",
+                  body: "The base of a sandbox: it owns the whole filesystem and the command that starts the agent. Mixins are layered on top of it.",
+                  example: "package a new coding agent that sbx can run.",
+                },
               ]}
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Name" hint="filename stem · lowercase">
+            <Field
+              label="Name"
+              hint="filename stem · lowercase"
+              help="Lowercase letters, digits and dashes. Names the generated files and the kit."
+            >
               <TextInput
                 value={config.stem}
                 onChange={(stem) => patch({ stem })}
@@ -54,7 +79,7 @@ export function Initializr({
                 mono
               />
             </Field>
-            <Field label="Display name">
+            <Field label="Display name" help="The human-friendly name shown to users.">
               <TextInput
                 value={config.displayName}
                 onChange={(displayName) => patch({ displayName })}
@@ -73,7 +98,7 @@ export function Initializr({
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Source URL">
+            <Field label="Source URL" help="Where the tool's code lives. Optional.">
               <TextInput
                 value={config.sourceUrl}
                 onChange={(sourceUrl) => patch({ sourceUrl })}
@@ -81,7 +106,7 @@ export function Initializr({
                 mono
               />
             </Field>
-            <Field label="Licenses">
+            <Field label="Licenses" help="SPDX identifiers, such as MIT or Apache-2.0.">
               <StringList
                 values={config.licenses}
                 onChange={(licenses) => patch({ licenses })}
@@ -92,9 +117,13 @@ export function Initializr({
         </div>
       </Section>
 
-      <Section title="Version" subtitle="the pinned arg">
+      <Section title="Version" subtitle="which version of the tool to install">
+        <p className="help mb-4 mt-0">
+          The kit pins one version of your tool. Users can override it at build time, and
+          it also becomes the published image tag. The defaults work for most semver tools.
+        </p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Default">
+          <Field label="Default" help="The version installed unless overridden.">
             <TextInput
               value={config.versionDefault}
               onChange={(versionDefault) => patch({ versionDefault })}
@@ -102,7 +131,7 @@ export function Initializr({
               mono
             />
           </Field>
-          <Field label="Pattern" hint="regex">
+          <Field label="Pattern" hint="regex" help="Overrides must match this.">
             <TextInput
               value={config.versionPattern}
               onChange={(versionPattern) => patch({ versionPattern })}
@@ -110,7 +139,7 @@ export function Initializr({
               mono
             />
           </Field>
-          <Field label="Build arg">
+          <Field label="Build arg" help="Dockerfile ARG that receives the version.">
             <TextInput
               value={config.buildArg}
               onChange={(buildArg) => patch({ buildArg })}
@@ -121,9 +150,9 @@ export function Initializr({
         </div>
       </Section>
 
-      <Section title="Install" subtitle="drives the dockerfile">
+      <Section title="Install" subtitle="how your tool gets into the sandbox">
         <div className="space-y-4">
-          <Field label="Method">
+          <Field label="Method" help={METHOD_HELP[config.install.method]}>
             <Segmented<InstallMethod>
               value={config.install.method}
               onChange={setMethod}
@@ -139,6 +168,11 @@ export function Initializr({
               <Field
                 label={config.install.method === "go" ? "Module path" : "Package"}
                 hint={config.install.method === "go" ? "go module" : "name on registry"}
+                help={
+                  config.install.method === "go"
+                    ? "The path you would pass to go install."
+                    : `The name you would pass to ${config.install.method === "node" ? "npm install" : "pip install"}.`
+                }
               >
                 <TextInput
                   value={config.install.package}
@@ -150,7 +184,15 @@ export function Initializr({
                 />
               </Field>
             )}
-            <Field label="CLI" hint="launcher to verify / put on PATH">
+            <Field
+              label="CLI"
+              hint="launcher to verify / put on PATH"
+              help={
+                <>
+                  The command the agent runs. The build checks that <code>{config.install.cli || "your-cli"} --version</code> works.
+                </>
+              }
+            >
               <TextInput
                 value={config.install.cli}
                 onChange={(cli) => patchInstall({ cli })}
@@ -159,7 +201,11 @@ export function Initializr({
               />
             </Field>
             {config.install.method === "binary" && (
-              <Field label="Download URL" hint="${VERSION} is interpolated">
+              <Field
+                label="Download URL"
+                hint="${VERSION} is interpolated"
+                help="A direct link to the release binary. ${VERSION} is replaced with the pinned version."
+              >
                 <TextInput
                   value={config.install.binaryUrl}
                   onChange={(binaryUrl) => patchInstall({ binaryUrl })}
@@ -172,7 +218,7 @@ export function Initializr({
 
           {config.kind === "workload" && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Base image">
+              <Field label="Base image" help="The OS image your workload starts from.">
                 <TextInput
                   value={config.baseImage}
                   onChange={(baseImage) => patch({ baseImage })}
@@ -180,7 +226,11 @@ export function Initializr({
                   mono
                 />
               </Field>
-              <Field label="Entrypoint" hint="argv, or a JSON array">
+              <Field
+                label="Entrypoint"
+                hint="argv, or a JSON array"
+                help="The command that starts your agent when the sandbox runs."
+              >
                 <TextInput
                   value={config.entrypoint}
                   onChange={(entrypoint) => patch({ entrypoint })}
@@ -191,7 +241,11 @@ export function Initializr({
             </div>
           )}
 
-          <Field label="Environment variables" hint="→ ENV in the dockerfile">
+          <Field
+            label="Environment variables"
+            hint="→ ENV in the dockerfile"
+            help="Set in the sandbox for the agent and your tool. Don't put secrets here: use Credentials instead."
+          >
             <EnvEditor config={config} setConfig={setConfig} />
           </Field>
         </div>
