@@ -106,9 +106,12 @@ export function Step({
   last = false,
   onContinue,
   continueLabel,
+  idPrefix = "step",
   children,
 }: {
   n: number;
+  /** DOM id prefix; must be unique per stepper on the page. */
+  idPrefix?: string;
   title: string;
   summary?: React.ReactNode;
   open: boolean;
@@ -119,7 +122,7 @@ export function Step({
   continueLabel?: string;
   children: React.ReactNode;
 }) {
-  const id = `step-${n}`;
+  const id = `${idPrefix}-${n}`;
   return (
     <li className="relative pl-12 sm:pl-14" id={id}>
       {!last && (
@@ -229,7 +232,10 @@ export function ChoiceCards<T extends string>({
   }[];
 }) {
   return (
-    <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+    <div
+      role="radiogroup"
+      className={`grid gap-3 ${options.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (

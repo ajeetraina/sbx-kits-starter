@@ -156,6 +156,11 @@ install method (Python / Node / Go / binary), and the capabilities the kit needs
 to download a ready-to-build **v3** kit: `<name>.yaml`, `<name>.dockerfile`,
 `<name>-context.md`, `files/`, `scripts/push-kit.sh`, and the publish workflow.
 
+Prefer to let an AI agent do it? The **Build with an AI agent** tab gives you
+the commands to install the `create-kit-v3` skill into Claude Code or OpenAI
+Codex (or a prompt that points any other agent at the skill), plus a ready-made
+prompt, optionally filled in from the form. The page itself still calls no AI.
+
 It is **purely deterministic** — no API key, no network calls. The whole form
 state is encoded into the **Share** link, so a URL reproduces the exact kit.
 **Explore** previews every generated file before you download. Run it with:

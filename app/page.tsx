@@ -4,8 +4,10 @@ import React from "react";
 import JSZip from "jszip";
 import { StepKind, StepDescribe, StepInstall } from "@/components/Initializr";
 import { CapabilityPicker } from "@/components/CapabilityPicker";
+import { AgentMode } from "@/components/AgentMode";
 import { ExploreModal } from "@/components/ExploreModal";
 import { Step, HelpButton } from "@/components/ui";
+import { DockerCombinationMark, DockerSymbolTile } from "@/components/DockerLogo";
 import {
   emptyConfig,
   validateConfig,
@@ -24,6 +26,7 @@ export default function Home() {
   const [config, setConfig] = React.useState<KitConfig>(() => emptyConfig("mixin"));
   const [exploring, setExploring] = React.useState(false);
   const [shared, setShared] = React.useState(false);
+  const [mode, setMode] = React.useState<"form" | "agent">("form");
   const [presetId, setPresetId] = React.useState<string | null>(null);
   const [openSteps, setOpenSteps] = React.useState<Set<number>>(() => new Set([1]));
   // Steps the user has opened at least once; only those show their errors in red.
@@ -140,6 +143,12 @@ export default function Home() {
       <main className="mx-auto max-w-3xl px-4 sm:px-6">
         <Hero />
 
+        <ModeSwitch mode={mode} onChange={setMode} />
+
+        <div hidden={mode !== "agent"}>
+          <AgentMode config={config} />
+        </div>
+        <div hidden={mode !== "form"}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-sbx-ink">Build your kit in 4 steps</h2>
           <button
@@ -223,8 +232,10 @@ export default function Home() {
             </div>
           </Step>
         </ol>
+        </div>
       </main>
 
+      {mode === "form" && (
       <ActionBar
         errors={errors.length}
         warnings={warnings.length}
@@ -235,10 +246,48 @@ export default function Home() {
         onExplore={() => setExploring(true)}
         onShare={share}
       />
+      )}
 
       {exploring && (
         <ExploreModal stem={stem} files={files} onClose={() => setExploring(false)} />
       )}
+    </div>
+  );
+}
+
+function ModeSwitch({
+  mode,
+  onChange,
+}: {
+  mode: "form" | "agent";
+  onChange: (m: "form" | "agent") => void;
+}) {
+  const opts = [
+    { value: "form" as const, title: "Fill in a form", body: "Answer 4 steps, download the kit. Nothing to install." },
+    { value: "agent" as const, title: "Build with an AI agent", body: "Claude Code, OpenAI Codex or another agent writes and tests it for you." },
+  ];
+  return (
+    <div role="tablist" aria-label="How do you want to build your kit?" className="mb-8 grid gap-2 rounded-xl border border-sbx-border bg-sbx-panel p-1.5 sm:grid-cols-2">
+      {opts.map((o) => {
+        const active = o.value === mode;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(o.value)}
+            className={`rounded-lg px-4 py-3 text-left transition ${
+              active ? "bg-sbx-ink text-white" : "text-sbx-ink hover:bg-sbx-panel2"
+            }`}
+          >
+            <span className="block text-sm font-semibold">{o.title}</span>
+            <span className={`mt-0.5 block text-xs ${active ? "text-white/70" : "text-sbx-muted"}`}>
+              {o.body}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -254,17 +303,14 @@ function stepOf(issue: Issue): number {
 function TopBar() {
   return (
     <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5 sm:px-6">
-      <div className="flex items-center gap-2.5">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-sbx-ink text-sm text-white">
-          ⬢
-        </span>
-        <span className="text-base font-semibold tracking-tight text-sbx-ink">
-          sbx Kit Initializr
-        </span>
-        <span className="rounded border border-sbx-ink/70 px-1.5 text-[10px] font-semibold uppercase leading-4 text-sbx-ink">
+      <a href="/" className="flex items-center text-sbx-ink" aria-label="sbx Kit Initializr home">
+        <DockerCombinationMark height={24} />
+        <span aria-hidden className="mx-4 h-6 w-px bg-sbx-ink/25" />
+        <span className="text-[15px] font-semibold tracking-tight">Kit Initializr</span>
+        <span className="ml-2.5 rounded border border-sbx-ink/70 px-1.5 text-[10px] font-semibold uppercase leading-4">
           schema v3
         </span>
-      </div>
+      </a>
       <a
         href={GITHUB_URL}
         target="_blank"
@@ -280,13 +326,14 @@ function TopBar() {
 function Hero() {
   const [open, setOpen] = React.useState(false);
   return (
-    <section className="pb-10 pt-8 text-center sm:pt-14">
+    <section className="pb-10 pt-6 text-center sm:pt-10">
+      <DockerSymbolTile size={72} className="mx-auto mb-6" />
       <h1 className="text-4xl font-bold tracking-tight text-sbx-ink sm:text-5xl">
         Build a Docker Sandbox kit
       </h1>
       <p className="mx-auto mt-4 max-w-xl text-base text-sbx-muted">
-        Package a tool so AI agents running in Docker Sandboxes can use it. Answer four steps and
-        download a ready-to-build kit. No sign-in, no API key.
+        Package a tool so AI agents running in Docker Sandboxes can use it. Fill in a short form,
+        or let your AI agent build it. No sign-in, no API key.
       </p>
       <div className="mt-4 inline-flex items-center gap-1.5 text-sm text-sbx-muted">
         What is a kit?
